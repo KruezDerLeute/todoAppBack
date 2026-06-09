@@ -36,8 +36,7 @@ authRouter.post("/login", async (req, res) => {
   if (!fuser) return res.status(404).json({ message: "User not found" });
 
   const cmp = await bcrypt.compare(password, fuser?.password as string);
-  if (!cmp)
-    return res.status(404).json({ message: "Incorrect credentials" });
+  if (!cmp) return res.status(404).json({ message: "Incorrect credentials" });
 
   const token = jwt.sign(
     { id: fuser._id.toString(), email: fuser.email },
@@ -46,7 +45,7 @@ authRouter.post("/login", async (req, res) => {
       expiresIn: "7d",
     },
   );
-  
+
   let data = jwt.decode(token);
   console.log({ data });
   console.log({ token });

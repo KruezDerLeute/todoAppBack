@@ -21,8 +21,38 @@ function protect(req: Request, res: Response, next: NextFunction) {
 }
 
 taskRouters.get("/", protect, async (req, res) => {
-  const tasks = await Task.find({ user: (req as any).user.id });
-  res.json({ tasks });
+  const {
+    page = 1,
+    limit = 8,
+    priority,
+    status,
+    category,
+    sort = "createdAt",
+    order = "desc",
+  } = req.query;
+
+  const pageNum = parseInt(page as string);
+  const limitNum = parseInt(limit as string);
+
+  const filter: any = { user: (req as any).user.id };
+  if (priority) filter.priority = priority;
+  if (status) filter.status = status;
+  if (category) filter.category = { $regex: category, $options: "i" };
+
+  const sortObj: any = { [sort as string]: order === "asc" ? 1 : -1 };
+
+  const total = await Task.countDocuments(filter);
+  const tasks = await Task.find(filter)
+    .sort(sortObj)
+    .skip((pageNum - 1) * limitNum)
+    .limit(limitNum);
+
+  res.json({
+    tasks,
+    total,
+    currentPage: pageNum,
+    totalPages: Math.ceil(total / limitNum),
+  });
 });
 
 taskRouters.get("/:tid", protect, async (req, res) => {
